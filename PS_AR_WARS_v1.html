@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b18">
+<title>PS AR WARS</title>
+<style>
+:root{--cyan:#28d9ff;--blue:#087bff;--red:#ff385f;--bg:#050b18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+button{font:inherit;color:#fff;border:1px solid #35cfff;background:linear-gradient(135deg,#0755a8,#071b39);border-radius:14px;padding:14px 18px;font-weight:800;letter-spacing:.04em;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:18px;background:radial-gradient(ellipse at 50% 20%,#123b70 0,#07152b 40%,#030711 100%)}
+.logo{text-align:center;font-weight:1000;font-style:italic;line-height:.88;text-shadow:0 0 18px #079cff}
+.logo .ps{font-size:clamp(42px,12vw,78px);color:#fff}.logo .ar{font-size:clamp(38px,11vw,70px);color:#20cfff}.tag{color:#b9d8f4;letter-spacing:.18em;font-size:12px;text-align:center}
+.panel{width:min(100%,440px);border:1px solid #1c9cdd;border-radius:22px;padding:22px;background:#061326d9;box-shadow:0 0 28px #007bff33}
+.menu{display:grid;gap:12px;width:100%;margin-top:10px}.menu button{font-size:16px}
+.note{color:#a9bdd3;font-size:13px;line-height:1.5;text-align:center}
+#game{display:none;position:fixed;inset:0;background:#000;overflow:hidden}
+#camera{width:100%;height:100%;object-fit:cover}
+.hud{position:absolute;top:env(safe-area-inset-top,12px);left:0;right:0;display:flex;justify-content:space-between;padding:16px;pointer-events:none}
+.pill{background:#04142bd9;border:1px solid #23caff;border-radius:12px;padding:9px 12px;font-weight:800;box-shadow:0 0 14px #00bfff55}
+#targets{position:absolute;inset:0;pointer-events:none}
+.target{position:absolute;width:64px;height:64px;border:3px solid #37e5ff;border-radius:50%;box-shadow:0 0 12px #00d9ff, inset 0 0 14px #00d9ff;background:#00bfff25;pointer-events:auto;transform:translate(-50%,-50%);display:grid;place-items:center;cursor:pointer;animation:pulse 1.4s infinite}
+.target:before{content:"";width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 16px #fff,0 0 28px #00d9ff}
+@keyframes pulse{50%{box-shadow:0 0 24px #00d9ff,inset 0 0 20px #00d9ff;transform:translate(-50%,-50%) scale(1.08)}}
+.controls{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:center;gap:12px;padding:12px}
+.controls button{pointer-events:auto}
+#message{position:absolute;top:45%;left:0;right:0;text-align:center;font-size:22px;font-weight:900;text-shadow:0 2px 8px #000;pointer-events:none}
+.small{font-size:12px;color:#b5d4ef}
+</style>
+</head>
+<body>
+<main class="screen" id="home">
+  <div class="logo"><div class="ps">PS</div><div class="ar">AR WARS</div></div>
+  <div class="tag">AUGMENTED REALITY • LASER TAG</div>
+  <section class="panel">
+    <h2 style="text-align:center;margin:0 0 8px">MISSION SOLO</h2>
+    <p class="note">Tadiavo ary kitiho ireo cible lumineuse miseho eo amin'ny sary avy amin'ny caméra. Prototype voalohany: cible virtoaly eo amin'ny écran.</p>
+    <div class="menu">
+      <button id="start">▶ LANCER LA PARTIE</button>
+      <button id="how" style="background:#111d35">COMMENT JOUER</button>
+    </div>
+  </section>
+  <div class="note">PS AR WARS • Prototype v1.0</div>
+</main>
+<section id="game" aria-label="Jeu PS AR WARS">
+  <video id="camera" autoplay playsinline muted></video>
+  <div class="hud">
+    <div class="pill">SCORE <span id="score">0</span></div>
+    <div class="pill">TEMPS <span id="time">45</span>s</div>
+    <div class="pill">TOUCHES <span id="hits">0</span></div>
+  </div>
+  <div id="targets"></div>
+  <div id="message">Touchez les cibles !</div>
+  <div class="controls">
+    <button id="pause">PAUSE</button>
+    <button id="exit" style="border-color:#ff5573;background:linear-gradient(135deg,#8d1838,#351024)">QUITTER</button>
+  </div>
+</section>
+<script>
+const home=document.querySelector('#home'),game=document.querySelector('#game'),video=document.querySelector('#camera');
+const targets=document.querySelector('#targets'),scoreEl=document.querySelector('#score'),timeEl=document.querySelector('#time'),hitsEl=document.querySelector('#hits'),message=document.querySelector('#message');
+let stream=null,score=0,hits=0,time=45,timer=null,paused=false,active=true;
+function addTarget(){
+  if(!active||paused)return;
+  const t=document.createElement('button');t.className='target';t.setAttribute('aria-label','Cible lumineuse');
+  const margin=14,x=margin+Math.random()*(100-2*margin),y=20+Math.random()*62;
+  t.style.left=x+'%';t.style.top=y+'%';t.style.width=(52+Math.random()*22)+'px';t.style.height=t.style.width;
+  t.addEventListener('click',()=>{if(!active||paused)return;score+=100;hits++;scoreEl.textContent=score;hitsEl.textContent=hits;t.remove();message.textContent='+100';setTimeout(()=>{if(active)message.textContent='Touchez les cibles !'},450);addTarget()});
+  targets.appendChild(t);setTimeout(()=>{if(t.isConnected)t.remove()},2600);
+}
+async function startGame(){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Caméra indisponible dans ce navigateur ou cette adresse.');
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    video.srcObject=stream;await video.play();
+    home.style.display='none';game.style.display='block';score=0;hits=0;time=45;active=true;paused=false;
+    scoreEl.textContent=score;hitsEl.textContent=hits;timeEl.textContent=time;message.textContent='Touchez les cibles !';
+    targets.innerHTML='';for(let i=0;i<3;i++)addTarget();
+    clearInterval(timer);timer=setInterval(()=>{if(!paused&&active){time--;timeEl.textContent=time;if(time<=0)endGame()}},1000);
+  }catch(e){alert('Tsy afaka manokatra caméra. '+e.message+'\\nSokafy amin’ny navigateur sy adiresy HTTPS, ary omeo autorisation caméra.');}
+}
+function endGame(){active=false;clearInterval(timer);targets.innerHTML='';message.textContent='PARTIE TERMINÉE • SCORE : '+score;setTimeout(()=>{if(!active)message.textContent='Partie terminée'},2500)}
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
+document.querySelector('#start').addEventListener('click',startGame);
+document.querySelector('#how').addEventListener('click',()=>alert('1. Omeo accès caméra.\\n2. Tadiavo ireo cercle lumineux.\\n3. Kitiho ny cible mba hahazoana points.\\n4. Manana 45 secondes ianao.'));
+document.querySelector('#pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.textContent=paused?'REPRENDRE':'PAUSE';message.textContent=paused?'PAUSE':'Touchez les cibles !';});
+document.querySelector('#exit').addEventListener('click',()=>{active=false;clearInterval(timer);stopCamera();game.style.display='none';home.style.display='flex';targets.innerHTML='';});
+window.addEventListener('pagehide',stopCamera);
+</script>
+</body>
+</html>
